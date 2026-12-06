@@ -9,7 +9,7 @@ same stamp as `obj/native/biosphere --version`.
 
 ## Build and test
 
-From this directory, with GNAT 12.3:
+From this directory, with GNAT 12.3 or GNAT 14:
 
 ```sh
 ./run-tests.sh
@@ -18,7 +18,9 @@ From this directory, with GNAT 12.3:
 
 `run-tests.sh` compiles with `-gnat2022 -gnata -gnatwa -gnatwe`,
 links the runtime statically, and compares the engine lines with
-`tests/fixtures/engine.expect`. Warnings fail the build.
+`tests/fixtures/engine.expect`. Warnings fail the build. It accepts
+GNAT 12.3 and GNAT 14. Set `GNATMAKE` to pick the driver, and
+`OBJDIR` when both are built in one tree.
 
 `build.sh` repeats that check, compiles the same sources to wasm32
 with AdaWebPack 24 (`-gnatp` on the module), and requires the wasm

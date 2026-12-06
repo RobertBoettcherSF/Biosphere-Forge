@@ -1,38 +1,79 @@
 #!/bin/sh
-# Resumable gates. A pass marker is kept per commit. Full output is
-# kept under gates/<commit>/out. Re-running a passed gate skips it.
+# Resumable gates for this repository.
+# Logs: gates/<full HEAD>/out/<gate>.txt
+# A gate is skipped when gates/<full HEAD>/<gate>.pass holds that HEAD.
+# The work tree must be clean. Pass gate names to run a subset.
 set -eu
 cd "$(dirname "$0")"
+repo=$(pwd)
+# shellcheck disable=SC1091
+. "$repo/biosphere/tools/compilers.sh"
+
 sha=$(git rev-parse HEAD)
-short=$(git rev-parse --short=12 HEAD)
-base="gates/$sha"
+if [ -n "$(git status --porcelain)" ]; then
+   echo "tree not clean, commit first" >&2
+   exit 2
+fi
+base=$repo/gates/$sha
 mkdir -p "$base/out"
 
-gate () {
+ALL="gnat12 gnat14 wasm check_clean browser-chromium browser-webkit"
+if [ $# -gt 0 ]; then
+   ALL=$*
+fi
+
+failed=0
+run_gate () {
    name=$1
-   shift
-   mark="$base/$name.ok"
-   out="$base/out/$name.txt"
+   command=$2
+   mark=$base/$name.pass
+   log=$base/out/$name.txt
    if [ -f "$mark" ] && [ "$(cat "$mark")" = "$sha" ]; then
-      echo "PASS $name (already, $short)"
+      echo "skip $name (pass for $sha)"
       return 0
    fi
-   echo "RUN  $name"
-   if "$@" >"$out" 2>&1; then
+   rm -f "$mark" "$base/$name.fail"
+   echo "start $name $(date -u +%Y-%m-%dT%H:%M:%SZ) head $sha" > "$log"
+   if sh -c "$command" >> "$log" 2>&1; then
       printf '%s\n' "$sha" > "$mark"
-      echo "PASS $name"
+      echo "pass $name"
    else
+      touch "$base/$name.fail"
       echo "FAIL $name"
-      echo "     log: $out"
-      tail -30 "$out" >&2 || true
-      exit 1
+      failed=1
    fi
+   echo "end $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$log"
 }
 
-gate native ./biosphere/run-tests.sh
-gate wasm ./biosphere/build.sh
-gate browser-chromium node biosphere/tests/browser_test.mjs chromium
-gate browser-webkit node biosphere/tests/browser_test.mjs webkit
-gate clean node biosphere/tests/clean_test.mjs
-printf '%s\n' "$sha" > "$base/pass"
+for gate in $ALL; do
+   case $gate in
+      gnat12)
+         run_gate gnat12 ". '$repo/biosphere/tools/compilers.sh' && gm=\$(gnat_make 12) && cd '$repo/biosphere' && PATH=\$(dirname \"\$gm\"):\$PATH GNATMAKE=\$gm OBJDIR=obj/native ENGINE_OUT=obj/native-engine.txt ./run-tests.sh"
+         ;;
+      gnat14)
+         run_gate gnat14 ". '$repo/biosphere/tools/compilers.sh' && gm=\$(gnat_make 14) && cd '$repo/biosphere' && PATH=\$(dirname \"\$gm\"):\$PATH GNATMAKE=\$gm OBJDIR=obj/native-14 ENGINE_OUT=obj/native-14-engine.txt ./run-tests.sh"
+         ;;
+      wasm)
+         run_gate wasm "cd '$repo/biosphere' && ./build.sh"
+         ;;
+      check_clean)
+         run_gate check_clean "cd '$repo' && node biosphere/tests/clean_test.mjs"
+         ;;
+      browser-chromium)
+         run_gate browser-chromium "cd '$repo' && node biosphere/tests/browser_test.mjs chromium"
+         ;;
+      browser-webkit)
+         run_gate browser-webkit "cd '$repo' && node biosphere/tests/browser_test.mjs webkit"
+         ;;
+      *)
+         echo "unknown gate $gate" >&2
+         failed=1
+         ;;
+   esac
+done
+
+if [ "$failed" -ne 0 ]; then
+   echo "gates failed for $sha" >&2
+   exit 1
+fi
 echo "gates passed for $sha"

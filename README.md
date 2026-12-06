@@ -11,10 +11,12 @@ The commit-pinned page for a commit is:
 
 ## Build and test
 
-GNAT 12.3 (`gnatmake` reporting `12.3`) and AdaWebPack 24 at
-`$HOME/toolchains/adawebpack-24` (`usr/bin/llvm-gcc`). `wasm-ld` comes
-from `lld`. The browser checks need `playwright-core`, with Chromium
-and WebKit installed.
+GNAT 12.3 and GNAT 14 (`gnatmake` reporting `12.3` or `14`), and
+AdaWebPack 24 at `$HOME/toolchains/adawebpack-24`
+(`usr/bin/llvm-gcc`). `wasm-ld` comes from `lld`. The browser checks
+need `playwright-core`, with Chromium and WebKit installed. A GNAT 14
+install from Alire (`gnat_native` 14) is used when `gnatmake-14` is
+not on `PATH`.
 
 ```sh
 ./run-tests.sh
@@ -22,11 +24,12 @@ and WebKit installed.
 python3 play.py
 ```
 
-`./run-tests.sh` prints a pass or fail line for the native build, the
-wasm hash match, Chromium, WebKit, and the name check. `./gates.sh`
-runs those same gates and keeps a pass marker per commit under
-`gates/<commit>/`. `biosphere/build.sh` stamps the version, builds
-the module, and writes `biosphere/index.html`.
+`./run-tests.sh` prints a pass or fail line for GNAT 12.3, GNAT 14,
+the wasm hash match, Chromium, WebKit, and the name check.
+`./gates.sh` runs those gates and skips a gate whose pass marker
+already holds the current commit. Logs are under
+`gates/<commit>/out/`. The work tree must be clean. `biosphere/build.sh`
+stamps the version, builds the module, and writes `biosphere/index.html`.
 
 The design notes are in [docs/DESIGN.md](docs/DESIGN.md). The Ada
 core is in [biosphere/README.md](biosphere/README.md).
