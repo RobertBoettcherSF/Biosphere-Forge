@@ -1,5 +1,6 @@
 with Ada.Command_Line;
 with Ada.Text_IO;
+with Biosphere.Auto;
 with Biosphere.Grid;
 with Biosphere.RNG;
 with Interfaces;
@@ -35,6 +36,31 @@ begin
      and then Ada.Command_Line.Argument (1) = "--version"
    then
       Ada.Text_IO.Put_Line (Biosphere.Stamp);
+      return;
+   end if;
+
+   if Ada.Command_Line.Argument_Count = 1
+     and then Ada.Command_Line.Argument (1) = "--auto"
+   then
+      Biosphere.Grid.Establish (42);
+      for Tick in 1 .. 8 loop
+         declare
+            Code : constant Biosphere.Auto.Action_Code :=
+              Biosphere.Auto.Kind (7, Tick);
+            Amount : constant Interfaces.Unsigned_32 :=
+              Biosphere.Auto.Parameter (7, Tick);
+         begin
+            if Code = 0 then
+               Biosphere.Grid.Establish (Amount);
+            end if;
+            Ada.Text_IO.Put_Line
+              ("A 7" & Tick'Image & " "
+               & Biosphere.Auto.Name (Code)
+               & Amount'Image & " "
+               & Hex (Biosphere.Grid.Digest));
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line ("Z 7 " & Hex (Biosphere.Grid.Digest));
       return;
    end if;
 

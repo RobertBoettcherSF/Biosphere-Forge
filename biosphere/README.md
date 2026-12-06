@@ -44,3 +44,9 @@ Seed 99 does not.
 `Biosphere.API` is the integer export list the page calls. The map
 is drawn from those values. F9 downloads a short JSON report: version,
 sha, seed, grid size, and digest.
+
+`Biosphere.Auto` turns an auto seed into player actions. This build
+can apply a seed, resize the map, and save the F9 report. Later
+builds add a code at the end of that list. The page performs each
+code through the same control a person uses. Stop downloads the
+action list, the digest after each action, and the F9 report.

@@ -43,6 +43,10 @@ canvas { display: block; width: 100%; background: #070b0e; border: 1px solid #2c
       <input id="seed" type="number" min="0" max="2147483647" value="42">
     </label>
     <button type="submit">Apply seed</button>
+    <label>Auto seed
+      <input id="auto-seed" type="number" min="0" max="2147483647" value="7">
+    </label>
+    <button id="auto" type="button">Auto</button>
   </form>
   <div id="stage">
     <canvas id="map" width="128" height="64" aria-label="Planet test pattern"></canvas>
@@ -145,14 +149,17 @@ function downloadReport() {
   document.getElementById("status").textContent = "Debug report downloaded.";
 }
 
-document.getElementById("seed-form").addEventListener("submit", (event) => {
-  event.preventDefault();
+function submitSeed() {
   const next = Number(document.getElementById("seed").value);
   if (!Number.isInteger(next) || next < 0 || next > 2147483647) {
     showFailure("Enter a whole seed from 0 to 2147483647.");
     return;
   }
   applySeed(next);
+}
+document.getElementById("seed-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitSeed();
 });
 window.addEventListener("resize", layout);
 document.addEventListener("keydown", (event) => {
@@ -160,6 +167,95 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     if (api) downloadReport();
   }
+});
+
+const commands = [];
+function addCommand(name, run) {
+  commands.push({ name: name, run: run });
+}
+addCommand("seed", (value) => {
+  document.getElementById("seed").value = String(value);
+  document.getElementById("seed-form").requestSubmit();
+});
+addCommand("resize", (value) => {
+  stage.style.width = value + "px";
+  window.dispatchEvent(new Event("resize"));
+});
+addCommand("report", () => {
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "F9", code: "F9" }));
+});
+
+let autoTimer = 0;
+let autoTick = 0;
+let autoLog = [];
+const autoButton = document.getElementById("auto");
+
+function shownAutoSeed() {
+  return Number(document.getElementById("auto-seed").value);
+}
+
+function downloadNamed(name, body) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }));
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function downloadAuto() {
+  downloadNamed("biosphere-auto.json", {
+    kind: "biosphere-auto",
+    sha: SHA,
+    auto_seed: shownAutoSeed(),
+    actions: autoLog,
+    report: reportObject()
+  });
+  document.getElementById("status").textContent = "Auto report downloaded.";
+}
+
+function playAutoStep() {
+  const autoSeed = shownAutoSeed();
+  autoTick += 1;
+  const kind = api.biosphere_auto_kind(autoSeed, autoTick);
+  const value = api.biosphere_auto_value(autoSeed, autoTick) >>> 0;
+  const command = commands[kind];
+  if (!command) {
+    showFailure("No player command for action " + kind);
+    clearInterval(autoTimer);
+    autoTimer = 0;
+    autoButton.textContent = "Auto";
+    downloadAuto();
+    return;
+  }
+  command.run(value);
+  autoLog.push({ tick: autoTick, action: command.name, value: value, digest: digestOf() });
+  document.getElementById("status").textContent = "Auto " + autoSeed + " tick " + autoTick;
+}
+
+function stopAuto() {
+  clearInterval(autoTimer);
+  autoTimer = 0;
+  autoButton.textContent = "Auto";
+  downloadAuto();
+}
+
+function startAuto() {
+  const autoSeed = shownAutoSeed();
+  if (!Number.isInteger(autoSeed) || autoSeed < 0 || autoSeed > 2147483647) {
+    showFailure("Enter a whole auto seed from 0 to 2147483647.");
+    return;
+  }
+  autoTick = 0;
+  autoLog = [];
+  autoButton.textContent = "Stop";
+  playAutoStep();
+  autoTimer = setInterval(playAutoStep, 200);
+}
+
+autoButton.addEventListener("click", () => {
+  if (autoButton.textContent === "Stop") stopAuto();
+  else startAuto();
 });
 
 async function boot() {

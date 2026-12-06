@@ -1,3 +1,4 @@
+with Biosphere.Auto;
 with Biosphere.Grid;
 with Biosphere.RNG;
 
@@ -74,4 +75,16 @@ package body Biosphere.API is
    begin
       return Grid.Rows;
    end Row_Count;
+
+   function Auto_Kind (Auto_Seed, Tick : Integer) return Integer is
+   begin
+      return Auto.Kind
+        (Interfaces.Unsigned_32 (Auto_Seed), Positive (Tick));
+   end Auto_Kind;
+
+   function Auto_Value (Auto_Seed, Tick : Integer) return Integer is
+   begin
+      return Integer
+        (Auto.Parameter (Interfaces.Unsigned_32 (Auto_Seed), Positive (Tick)));
+   end Auto_Value;
 end Biosphere.API;

@@ -37,6 +37,12 @@ cmp -s obj/native-engine.txt obj/wasm-engine.txt || {
    diff -u obj/native-engine.txt obj/wasm-engine.txt >&2 || true
    exit 1
 }
-echo "native = wasm: $(wc -l < obj/wasm-engine.txt) engine lines"
+node tools/wasm_check.mjs obj/wasm/biosphere.wasm auto > obj/wasm-auto.txt
+cmp -s obj/native-auto.txt obj/wasm-auto.txt || {
+   echo "native and wasm auto lines differ" >&2
+   diff -u obj/native-auto.txt obj/wasm-auto.txt >&2 || true
+   exit 1
+}
+echo "native = wasm: $(wc -l < obj/wasm-engine.txt) engine lines, $(wc -l < obj/wasm-auto.txt) auto lines"
 python3 tools/embed.py obj/wasm/biosphere.wasm web/template.html index.html version.txt
 node tools/check_clean.mjs --sources

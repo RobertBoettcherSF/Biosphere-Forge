@@ -8,6 +8,8 @@ The commit-pinned page for a commit is:
 <https://rawcdn.githack.com/RobertBoettcherSF/Biosphere-Forge/FULLSHA/biosphere/index.html>
 
 `FULLSHA` is the full commit. The link is never a branch name.
+Auto plays the controls on that page from the seed shown next to the
+button. Stop downloads the actions it took and the F9 report.
 
 ## Build and test
 

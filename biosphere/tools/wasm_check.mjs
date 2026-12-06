@@ -27,17 +27,35 @@ function digest() {
   return hex32(api.biosphere_digest_high())
     + hex32(api.biosphere_digest_low());
 }
-const lines = [];
-for (let i = 1; i <= 4; i += 1) {
-  lines.push("R 42 " + i + " " + word(42, i));
+if (process.argv[3] === "auto") {
+  const names = ["seed", "resize", "report"];
+  const auto = [];
+  api.biosphere_init(42);
+  let current = digest();
+  for (let tick = 1; tick <= 8; tick += 1) {
+    const kind = api.biosphere_auto_kind(7, tick);
+    const value = api.biosphere_auto_value(7, tick) >>> 0;
+    if (kind === 0) {
+      api.biosphere_init(value);
+    }
+    current = digest();
+    auto.push("A 7 " + tick + " " + names[kind] + " " + value + " " + current);
+  }
+  auto.push("Z 7 " + current);
+  process.stdout.write(auto.join("\n") + "\n");
+} else {
+  const lines = [];
+  for (let i = 1; i <= 4; i += 1) {
+    lines.push("R 42 " + i + " " + word(42, i));
+  }
+  lines.push("R 1 1 " + word(1, 1));
+  api.biosphere_init(42);
+  const first = digest();
+  lines.push("D 42 " + first);
+  lines.push("P 42 " + (api.biosphere_probe() >>> 0));
+  lines.push("C 0 0 " + api.biosphere_biome(0, 0));
+  lines.push("C 0 32 " + api.biosphere_biome(0, 32));
+  api.biosphere_init(99);
+  lines.push(digest() === first ? "N same" : "N differ");
+  process.stdout.write(lines.join("\n") + "\n");
 }
-lines.push("R 1 1 " + word(1, 1));
-api.biosphere_init(42);
-const first = digest();
-lines.push("D 42 " + first);
-lines.push("P 42 " + (api.biosphere_probe() >>> 0));
-lines.push("C 0 0 " + api.biosphere_biome(0, 0));
-lines.push("C 0 32 " + api.biosphere_biome(0, 32));
-api.biosphere_init(99);
-lines.push(digest() === first ? "N same" : "N differ");
-process.stdout.write(lines.join("\n") + "\n");

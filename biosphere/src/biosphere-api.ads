@@ -32,4 +32,10 @@ package Biosphere.API is
 
    function Row_Count return Integer
      with Export, Convention => C, External_Name => "biosphere_rows";
+
+   function Auto_Kind (Auto_Seed, Tick : Integer) return Integer
+     with Export, Convention => C, External_Name => "biosphere_auto_kind";
+
+   function Auto_Value (Auto_Seed, Tick : Integer) return Integer
+     with Export, Convention => C, External_Name => "biosphere_auto_value";
 end Biosphere.API;
