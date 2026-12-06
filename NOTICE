@@ -1,0 +1,17 @@
+Biosphere Forge
+Copyright (c) 2026 Sternenfisch
+SPDX-License-Identifier: MIT
+
+The source in this repository is MIT, apart from the note below.
+
+Third-party runtime linked into the WebAssembly module
+-------------------------------------------------------
+AdaWebPack 24 (https://github.com/godunko/adawebpack) provides the
+GNAT runtime archive libgnat.a that the module is linked with. That
+runtime is GPL-3.0 WITH GCC-exception-3.1. The compiler is GNAT, an
+Eligible Compilation Process under that exception. The exception
+gives permission to convey the combined module under MIT. It does
+not make Biosphere Forge a GPL program.
+
+The AdaWebPack compiler and the runtime sources are not committed.
+biosphere/build.sh expects them at $HOME/toolchains/adawebpack-24.
