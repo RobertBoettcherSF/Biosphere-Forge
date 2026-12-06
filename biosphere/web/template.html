@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biosphere Forge</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #10161b; color: #e7f0ea; font: 16px/1.45 system-ui, sans-serif; }
+header, main { padding: 0.8rem 1rem 0; }
+h1 { margin: 0; font-size: 1.4rem; }
+#stamp { font: 12px ui-monospace, monospace; color: #8fd0b0; }
+#facts { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; margin: 0.8rem 0; font: 14px ui-monospace, monospace; }
+#facts span { display: block; color: #9eb0a8; font-size: 12px; }
+form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-bottom: 0.8rem; }
+label { display: flex; flex-direction: column; gap: 0.2rem; color: #9eb0a8; }
+input, button { font: inherit; color: #e7f0ea; background: #122018; border: 1px solid #2c4038; border-radius: 4px; min-height: 44px; padding: 0.35rem 0.7rem; }
+button { cursor: pointer; }
+#stage { width: min(100%, 960px); }
+canvas { display: block; width: 100%; background: #070b0e; border: 1px solid #2c4038; image-rendering: pixelated; }
+.note { color: #9eb0a8; }
+#status { min-height: 1.4rem; }
+#fail { color: #ffd0c8; background: #3a1814; border: 1px solid #8a4034; padding: 0.6rem 0.8rem; border-radius: 6px; }
+#fail:empty { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Biosphere Forge</h1>
+  <p id="stamp">__STAMP__</p>
+</header>
+<main>
+  <p id="fail"></p>
+  <div id="facts">
+    <div><span>Version</span><strong id="version">__VERSION__</strong></div>
+    <div><span>Build sha</span><strong id="sha">__SHA__</strong></div>
+    <div><span>Module value</span><strong id="probe">…</strong></div>
+    <div><span>Digest</span><strong id="digest">…</strong></div>
+    <div><span>Grid</span><strong id="grid">…</strong></div>
+  </div>
+  <form id="seed-form">
+    <label>Seed
+      <input id="seed" type="number" min="0" max="2147483647" value="42">
+    </label>
+    <button type="submit">Apply seed</button>
+  </form>
+  <div id="stage">
+    <canvas id="map" width="128" height="64" aria-label="Planet test pattern"></canvas>
+  </div>
+  <p id="status" class="note" role="status"></p>
+  <p class="note">The map is a test pattern from the Ada grid: ice at the poles, ocean in every sixteenth column, and latitude bands between them. F9 downloads a debug report. Commit __COMMIT__.</p>
+</main>
+<script>
+const STAMP = "__STAMP__";
+const VERSION = "__VERSION__";
+const SHA = "__SHA__";
+const b64 = "__WASM_BASE64__";
+function b64bytes(text) {
+  const raw = atob(text);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function hex32(value) {
+  return (value >>> 0).toString(16).padStart(8, "0");
+}
+const canvas = document.getElementById("map");
+const stage = document.getElementById("stage");
+let api = null;
+let columns = 128;
+let rows = 64;
+let seed = 42;
+
+function showFailure(text) {
+  document.getElementById("fail").textContent = text;
+  document.getElementById("status").textContent = text;
+}
+
+function digestOf() {
+  return hex32(api.biosphere_digest_high()) + hex32(api.biosphere_digest_low());
+}
+
+function paint() {
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(columns, rows);
+  const px = image.data;
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < columns; x += 1) {
+      const i = (y * columns + x) * 4;
+      px[i] = api.biosphere_colour(x, y, 0);
+      px[i + 1] = api.biosphere_colour(x, y, 1);
+      px[i + 2] = api.biosphere_colour(x, y, 2);
+      px[i + 3] = 255;
+    }
+  }
+  const view = document.createElement("canvas");
+  view.width = columns;
+  view.height = rows;
+  view.getContext("2d").putImageData(image, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(view, 0, 0, canvas.width, canvas.height);
+}
+
+function layout() {
+  const width = Math.max(columns, stage.clientWidth);
+  const height = Math.round(width * rows / columns);
+  canvas.width = width;
+  canvas.height = height;
+  if (api) paint();
+}
+
+function applySeed(next) {
+  seed = next;
+  api.biosphere_init(seed);
+  columns = api.biosphere_columns();
+  rows = api.biosphere_rows();
+  document.getElementById("probe").textContent = String(api.biosphere_probe() >>> 0);
+  document.getElementById("digest").textContent = digestOf();
+  document.getElementById("grid").textContent = columns + " x " + rows;
+  document.getElementById("seed").value = String(seed);
+  layout();
+  document.getElementById("status").textContent = "Seed " + seed + " is on the map.";
+}
+
+function reportObject() {
+  return {
+    kind: "biosphere-debug",
+    version: VERSION,
+    sha: SHA,
+    seed: seed,
+    columns: columns,
+    rows: rows,
+    digest: digestOf()
+  };
+}
+
+function downloadReport() {
+  const text = JSON.stringify(reportObject(), null, 2);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  link.download = "biosphere-report.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  document.getElementById("status").textContent = "Debug report downloaded.";
+}
+
+document.getElementById("seed-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const next = Number(document.getElementById("seed").value);
+  if (!Number.isInteger(next) || next < 0 || next > 2147483647) {
+    showFailure("Enter a whole seed from 0 to 2147483647.");
+    return;
+  }
+  applySeed(next);
+});
+window.addEventListener("resize", layout);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "F9" || event.code === "F9") {
+    event.preventDefault();
+    if (api) downloadReport();
+  }
+});
+
+async function boot() {
+  const { instance } = await WebAssembly.instantiate(b64bytes(b64), {
+    env: {
+      biosphere_host_crash: (_addr, line) => {
+        showFailure("The simulation stopped at line " + line);
+      }
+    }
+  });
+  api = instance.exports;
+  applySeed(42);
+}
+boot().catch((err) => showFailure(err && err.message ? err.message : String(err)));
+</script>
+</body>
+</html>

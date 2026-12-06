@@ -21,6 +21,10 @@ mkdir -p obj/native
 $GM -q -gnat2022 -gnata -gnatwa -gnatwe -O1 \
    -D obj/native -Isrc tests/biosphere_check.adb -o obj/native/biosphere \
    -bargs -static
+$GM -q -c -gnat2022 -gnata -gnatwa -gnatwe -O1 \
+   -D obj/native -Isrc -Isrc/wasm src/biosphere-api.adb
+$GM -q -c -gnat2022 -gnata -gnatwa -gnatwe -O1 \
+   -D obj/native -Isrc -Isrc/wasm src/wasm/biosphere-last_chance.adb
 if ldd obj/native/biosphere 2>/dev/null | grep -q libgnat; then
    echo "libgnat is dynamically linked" >&2
    exit 1

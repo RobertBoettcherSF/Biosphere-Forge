@@ -16,7 +16,7 @@ run () {
    fi
 }
 run native ./biosphere/run-tests.sh
-run wasm sh -c 'node biosphere/tools/wasm_check.mjs biosphere/obj/wasm/biosphere.wasm > biosphere/obj/wasm-engine.txt && cmp -s biosphere/obj/native-engine.txt biosphere/obj/wasm-engine.txt'
+run wasm ./biosphere/build.sh
 run browser-chromium node biosphere/tests/browser_test.mjs chromium
 run browser-webkit node biosphere/tests/browser_test.mjs webkit
 run clean node biosphere/tests/clean_test.mjs
