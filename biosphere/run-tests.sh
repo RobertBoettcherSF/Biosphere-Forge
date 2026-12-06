@@ -19,7 +19,8 @@ case $ver in
 esac
 bindir=${OBJDIR:-obj/native}
 report=${ENGINE_OUT:-obj/native-engine.txt}
-mkdir -p "$bindir" "$(dirname "$report")"
+auto=${AUTO_OUT:-obj/native-auto.txt}
+mkdir -p "$bindir" "$(dirname "$report")" "$(dirname "$auto")"
 # Prefer this compiler's own gcc, gnatbind, and gnatlink.
 PATH=$(dirname "$GM"):$PATH
 export PATH
@@ -41,3 +42,10 @@ if ! cmp -s "$report" tests/fixtures/engine.expect; then
    exit 1
 fi
 echo "engine ok ($ver)"
+"$bindir/biosphere" --auto > "$auto"
+if ! cmp -s "$auto" tests/fixtures/auto.expect; then
+   echo "auto lines differ from tests/fixtures/auto.expect:" >&2
+   diff -u tests/fixtures/auto.expect "$auto" >&2 || true
+   exit 1
+fi
+echo "auto ok ($ver)"

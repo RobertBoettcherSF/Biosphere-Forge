@@ -21,9 +21,11 @@ gm12=$(gnat_make 12)
 gm14=$(gnat_make 14)
 run gnat12 env PATH="$(dirname "$gm12"):$PATH" GNATMAKE="$gm12" \
    OBJDIR=obj/native ENGINE_OUT=obj/native-engine.txt \
+   AUTO_OUT=obj/native-auto.txt \
    ./biosphere/run-tests.sh
 run gnat14 env PATH="$(dirname "$gm14"):$PATH" GNATMAKE="$gm14" \
    OBJDIR=obj/native-14 ENGINE_OUT=obj/native-14-engine.txt \
+   AUTO_OUT=obj/native-14-auto.txt \
    ./biosphere/run-tests.sh
 run wasm ./biosphere/build.sh
 run browser-chromium node biosphere/tests/browser_test.mjs chromium

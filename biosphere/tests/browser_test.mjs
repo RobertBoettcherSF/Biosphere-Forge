@@ -94,6 +94,40 @@ try {
   if (report.digest !== digest) bad.push("report digest " + report.digest);
   if (report.seed !== 42) bad.push("report seed " + report.seed);
   if (report.columns !== 128 || report.rows !== 64) bad.push("report grid");
+  if (await page.locator("#auto").count() !== 1 || await page.locator("#auto-seed").count() !== 1) {
+    bad.push("auto controls are not on the page");
+  } else {
+  await page.fill("#auto-seed", "7");
+  const downloads = [];
+  page.on("download", (item) => { downloads.push(item); });
+  await page.click("#auto");
+  await page.waitForFunction(() => document.getElementById("auto").textContent === "Stop");
+  await page.waitForTimeout(500);
+  await page.click("#auto");
+  await page.waitForFunction(() => document.getElementById("auto").textContent === "Auto");
+  await page.waitForTimeout(300);
+  const autoFile = downloads.find((item) => item.suggestedFilename() === "biosphere-auto.json");
+  if (!autoFile) {
+    bad.push("no auto report download");
+  } else {
+    const stream = await autoFile.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (body.sha !== sha) bad.push("auto sha " + body.sha);
+    if (body.auto_seed !== 7) bad.push("auto seed " + body.auto_seed);
+    if (!Array.isArray(body.actions) || body.actions.length < 1) bad.push("auto actions");
+    else {
+      const last = body.actions[body.actions.length - 1];
+      if (!last.tick || !last.action || typeof last.value !== "number" || !/^[0-9a-f]{16}$/.test(last.digest)) {
+        bad.push("auto action " + JSON.stringify(last));
+      }
+      if (!body.report || body.report.digest !== last.digest || body.report.sha !== sha) {
+        bad.push("auto final report");
+      }
+    }
+  }
+  }
 } finally {
   await browser.close();
   server.close();
